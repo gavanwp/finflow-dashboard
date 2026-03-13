@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinFlow — Financial Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="setup-overlay" id="setupOverlay">
+  <div class="setup-card">
+    <div class="setup-logo">FinFlow</div>
+    <p class="setup-tagline">Set up your financial workspace in seconds.</p>
+    <div class="form-group"><label class="form-label">Your Name</label><input class="form-input" id="su-name" placeholder="e.g. John Smith"></div>
+    <div class="form-group"><label class="form-label">Business Name</label><input class="form-input" id="su-biz" placeholder="e.g. Smith Consulting"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Currency</label>
+        <select class="form-select" id="su-currency">
+          <option value="PKR">🇵🇰 PKR — Pakistani Rupee</option>
+          <option value="USD">🇺🇸 USD — US Dollar</option>
+          <option value="EUR">🇪🇺 EUR — Euro</option>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Daily Budget</label><input class="form-input" id="su-budget" type="number" placeholder="5000" min="1"></div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;padding:14px;font-size:15px" onclick="saveSetup()">Launch FinFlow →</button>
+  </div>
+</div>
+<button class="hamburger" id="hamburger" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
+<div class="overlay-close" id="overlayClose" onclick="toggleSidebar()"></div>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">FinFlow</div>
+    <div class="logo-sub">Financial Dashboard</div>
+  </div>
+  <nav class="nav-items">
+    <div class="nav-item active" id="nav-dashboard" onclick="navigate('dashboard')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Dashboard
+    </div>
+    <div class="nav-item" id="nav-expenses" onclick="navigate('expenses')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Expenses
+    </div>
+    <div class="nav-item" id="nav-invoices" onclick="navigate('invoices')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Invoices
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <strong id="sb-biz">FinFlow</strong>
+    <span id="sb-currency">USD</span> &middot; <a href="#" onclick="resetApp();return false;" style="color:var(--text3);font-size:11px;text-decoration:none">Reset</a>
+  </div>
+</aside>
+<main class="main">
+  <!-- DASHBOARD -->
+  <section class="section active" id="sec-dashboard">
+    <div class="section-header">
+      <h1 class="section-title">Dashboard <span>Overview</span></h1>
+      <div id="dash-date" style="color:var(--text2);font-size:13px"></div>
+    </div>
+    <div id="budget-alert"></div>
+    <div class="grid-4">
+      <div class="card"><div class="card-label">Total Income</div><div class="card-value accent" id="c-income">—</div><div class="card-sub">This month</div></div>
+      <div class="card"><div class="card-label">Total Expenses</div><div class="card-value red" id="c-expenses">—</div><div class="card-sub">This month</div></div>
+      <div class="card"><div class="card-label">Net Balance</div><div class="card-value" id="c-balance">—</div><div class="card-sub">Income minus expenses</div></div>
+      <div class="card"><div class="card-label">Today Spent</div><div class="card-value" id="c-today">—</div><div class="card-sub" id="c-today-sub">vs daily budget</div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card"><div class="card-label" style="margin-bottom:16px">7-Day Spending Trend</div><div class="chart-wrap"><canvas id="barChart"></canvas></div></div>
+      <div class="card"><div class="card-label" style="margin-bottom:16px">Spending by Category</div><div class="chart-wrap-sm"><canvas id="donutChart"></canvas></div></div>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-label" style="margin-bottom:4px">Monthly Budget Used</div>
+        <div class="ring-chart-wrap">
+          <div class="ring-container">
+            <svg class="ring-svg" viewBox="0 0 140 140">
+              <circle class="ring-track" cx="70" cy="70" r="56"/>
+              <circle class="ring-fill" id="ringFill" cx="70" cy="70" r="56" stroke-dasharray="0 351.86"/>
+            </svg>
+            <div class="ring-label"><div class="ring-pct" id="ring-pct">0%</div><div class="ring-sub">used</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="grid-column:span 2">
+        <div class="card-label" style="margin-bottom:16px">Category Progress</div>
+        <div id="cat-progress"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:4px">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+        <div><div class="card-label" style="margin:0">Monthly Income</div><div style="font-size:13px;color:var(--text3);margin-top:4px">Set your income to track net balance</div></div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <input class="form-input" id="income-input" type="number" placeholder="Enter amount" style="width:170px;padding:9px 14px">
+          <button class="btn btn-primary btn-sm" onclick="saveIncome()">Save</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXPENSES -->
+  <section class="section" id="sec-expenses">
+    <div class="section-header">
+      <h1 class="section-title">Expense <span>Tracker</span></h1>
+      <button class="btn btn-primary" onclick="openExpModal()">+ Add Expense</button>
+    </div>
+    <div class="filter-bar">
+      <button class="filter-btn active" onclick="setFilter('today',this)">Today</button>
+      <button class="filter-btn" onclick="setFilter('week',this)">This Week</button>
+      <button class="filter-btn" onclick="setFilter('month',this)">This Month</button>
+      <button class="filter-btn" onclick="setFilter('all',this)">All Time</button>
+      <input type="date" class="form-input" id="filter-from" style="width:145px" onchange="setFilter('custom',null)">
+      <span style="color:var(--text3)">to</span>
+      <input type="date" class="form-input" id="filter-to" style="width:145px" onchange="setFilter('custom',null)">
+    </div>
+    <div id="exp-summary" style="margin-bottom:16px"></div>
+    <div id="exp-list"></div>
+  </section>
+
+  <!-- INVOICES -->
+  <section class="section" id="sec-invoices">
+    <div class="section-header">
+      <h1 class="section-title">Invoice <span>Generator</span></h1>
+    </div>
+    <div class="invoice-layout">
+      <div class="card" style="position:sticky;top:20px">
+        <h3 style="font-family:var(--font-head);font-size:16px;font-weight:700;margin-bottom:20px" id="inv-form-title">New Invoice</h3>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Client Name</label><input class="form-input" id="inv-client" placeholder="Client name"></div>
+          <div class="form-group"><label class="form-label">Client Email</label><input class="form-input" id="inv-email" placeholder="client@email.com" type="email"></div>
+        </div>
+        <div class="form-row-3">
+          <div class="form-group"><label class="form-label">Invoice #</label><input class="form-input" id="inv-num" readonly style="color:var(--accent)"></div>
+          <div class="form-group"><label class="form-label">Invoice Date</label><input class="form-input" id="inv-date" type="date"></div>
+          <div class="form-group"><label class="form-label">Due Date</label><input class="form-input" id="inv-due" type="date"></div>
+        </div>
+        <div style="margin-bottom:16px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <label class="form-label" style="margin:0">Line Items</label>
+            <button class="btn btn-outline btn-sm" onclick="addLineItem()">+ Add Row</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 70px 100px 36px;gap:8px;padding:0 2px;margin-bottom:6px">
+            <span style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.05em">Description</span>
+            <span style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.05em">Qty</span>
+            <span style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.05em">Unit Price</span>
+            <span></span>
+          </div>
+          <div id="line-items"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Tax %</label><input class="form-input" id="inv-tax" type="number" placeholder="0" value="0" min="0" max="100" oninput="calcTotal()"></div>
+          <div class="form-group"><label class="form-label">Grand Total</label><div style="font-family:var(--font-mono);font-size:22px;font-weight:500;color:var(--accent);padding:10px 0" id="inv-total-disp">—</div></div>
+        </div>
+        <div class="form-group"><label class="form-label">Notes / Terms</label><textarea class="form-textarea" id="inv-notes" placeholder="Payment due within 30 days. Thank you for your business."></textarea></div>
+        <input type="hidden" id="inv-edit-id">
+        <div style="display:flex;gap:10px">
+          <button class="btn btn-primary" style="flex:1;justify-content:center" onclick="saveInvoice()">Save Invoice</button>
+          <button class="btn btn-outline" onclick="previewInvoice(null)">Preview</button>
+        </div>
+      </div>
+      <div>
+        <h3 style="font-family:var(--font-head);font-size:16px;font-weight:700;margin-bottom:16px">Invoice History</h3>
+        <div id="inv-list"></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+</div>
+<!-- Expense Modal -->
+<div class="modal-overlay" id="expModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="expModalTitle">Add Expense</div>
+      <button class="btn-icon" onclick="closeExpModal()">✕</button>
+    </div>
+    <input type="hidden" id="exp-edit-id">
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Amount</label><input class="form-input" id="exp-amount" type="number" placeholder="0.00" step="0.01" min="0"></div>
+      <div class="form-group"><label class="form-label">Category</label>
+        <select class="form-select" id="exp-cat">
+          <option value="Food">🍔 Food</option>
+          <option value="Transport">🚗 Transport</option>
+          <option value="Business">💼 Business</option>
+          <option value="Health">❤️ Health</option>
+          <option value="Entertainment">🎮 Entertainment</option>
+          <option value="Other">📦 Other</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group"><label class="form-label">Description</label><input class="form-input" id="exp-desc" placeholder="e.g. Lunch with client"></div>
+    <div class="form-group"><label class="form-label">Date</label><input class="form-input" id="exp-date" type="date"></div>
+    <div style="display:flex;gap:10px;margin-top:8px">
+      <button class="btn btn-primary" style="flex:1;justify-content:center" onclick="saveExpense()">Save Expense</button>
+      <button class="btn btn-outline" onclick="closeExpModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Invoice Preview Modal -->
+<div class="modal-overlay" id="invPreviewModal">
+  <div class="modal inv-preview-modal">
+    <div class="modal-header">
+      <div class="modal-title">Invoice Preview</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-primary btn-sm" onclick="window.print()">🖨 Print / PDF</button>
+        <button class="btn-icon" onclick="closeInvPreview()">✕</button>
+      </div>
+    </div>
+    <div class="inv-preview" id="inv-preview-content"></div>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
+
